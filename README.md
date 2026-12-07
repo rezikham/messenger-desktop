@@ -124,6 +124,14 @@ scripts/            Linux installer
   CDN hosts. If Meta adds a new download host, extend
   `is_allowed_download` in `src-tauri/src/config.rs`.
 
+## Credits
+
+This is a clean-room reimplementation inspired by **Messenger Next** by
+**Rózsa Zoltán** ([@rozsazoltan](https://github.com/rozsazoltan)). No source
+code from that project is included, and this project is not affiliated with or
+endorsed by its author. See [CREDITS.md](CREDITS.md) for the full list of
+credits and analysis tools.
+
 ## License
 
 AGPL-3.0-or-later. See [LICENSE](LICENSE).
