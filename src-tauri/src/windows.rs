@@ -1,0 +1,137 @@
+use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
+use tauri::webview::NewWindowResponse;
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+
+use crate::config::{is_allowed_navigation, APP_NAME, MESSENGER_URL};
+use crate::model::Settings;
+
+/// Create the main remote webview. The window is built in code (not in
+/// tauri.conf.json) because navigation and new-window policies can only be
+/// attached to programmatically created windows.
+pub fn create_main_window(app: &AppHandle, initialization_script: &str) -> tauri::Result<()> {
+    let url = MESSENGER_URL
+        .parse()
+        .expect("MESSENGER_URL is a valid absolute URL");
+    let app_handle = app.clone();
+
+    WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
+        .title(APP_NAME)
+        .inner_size(1200.0, 780.0)
+        .min_inner_size(480.0, 360.0)
+        .resizable(true)
+        .initialization_script(initialization_script)
+        .on_navigation(move |url| {
+            if is_allowed_navigation(url) {
+                return true;
+            }
+            if matches!(url.scheme(), "http" | "https") {
+                let _ = tauri_plugin_opener::open_url(url.as_str(), None::<&str>);
+            }
+            false
+        })
+        .on_new_window(move |url, _features| {
+            // Never let the remote page spawn an unmanaged Tauri window: a
+            // new window would not have the navigation guard or the injected
+            // scripts. Facebook popups (login, 2FA) are folded back into the
+            // main window; everything else goes to the system browser.
+            if is_allowed_navigation(&url) {
+                if let Some(window) = app_handle.get_webview_window("main") {
+                    let _ = window.navigate(url);
+                }
+            } else if matches!(url.scheme(), "http" | "https") {
+                let _ = tauri_plugin_opener::open_url(url.as_str(), None::<&str>);
+            }
+            NewWindowResponse::Deny
+        })
+        .build()?;
+
+    Ok(())
+}
+
+pub fn open_local(
+    app: &AppHandle,
+    label: &str,
+    title: &str,
+    page: &str,
+    width: f64,
+    height: f64,
+) -> tauri::Result<()> {
+    if let Some(window) = app.get_webview_window(label) {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+        return Ok(());
+    }
+
+    WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into()))
+        .title(title)
+        .inner_size(width, height)
+        .min_inner_size(340.0, 280.0)
+        .resizable(true)
+        .center()
+        .build()?;
+
+    Ok(())
+}
+
+pub fn apply_window_preferences(app: &AppHandle, settings: &Settings) {
+    if let Some(window) = app.get_webview_window("main") {
+        let theme = match settings.theme.as_str() {
+            "light" => Some(tauri::Theme::Light),
+            "dark" => Some(tauri::Theme::Dark),
+            _ => None,
+        };
+        let _ = window.set_theme(theme);
+        let _ = window.set_zoom(settings.zoom);
+    }
+}
+
+pub fn install_menu(app: &AppHandle) -> tauri::Result<()> {
+    let about = MenuItemBuilder::with_id("about", "About Messenger Desktop").build(app)?;
+    let preferences = MenuItemBuilder::with_id("preferences", "Preferences…")
+        .accelerator("CmdOrCtrl+,")
+        .build(app)?;
+    let updates = MenuItemBuilder::with_id("updates", "Check for Updates…").build(app)?;
+    let reload = MenuItemBuilder::with_id("reload", "Reload")
+        .accelerator("CmdOrCtrl+R")
+        .build(app)?;
+    let focus = MenuItemBuilder::with_id("focus-composer", "Focus Message Box")
+        .accelerator("CmdOrCtrl+Shift+M")
+        .build(app)?;
+    let devtools = MenuItemBuilder::with_id("devtools", "Toggle Developer Tools")
+        .accelerator("CmdOrCtrl+Shift+I")
+        .build(app)?;
+
+    let app_menu = SubmenuBuilder::new(app, "Messenger")
+        .item(&about)
+        .item(&preferences)
+        .item(&updates)
+        .separator()
+        .item(&PredefinedMenuItem::quit(app, None)?)
+        .build()?;
+
+    let edit_menu = SubmenuBuilder::new(app, "Edit")
+        .item(&PredefinedMenuItem::undo(app, None)?)
+        .item(&PredefinedMenuItem::redo(app, None)?)
+        .separator()
+        .item(&PredefinedMenuItem::cut(app, None)?)
+        .item(&PredefinedMenuItem::copy(app, None)?)
+        .item(&PredefinedMenuItem::paste(app, None)?)
+        .item(&PredefinedMenuItem::select_all(app, None)?)
+        .build()?;
+
+    let view_menu = SubmenuBuilder::new(app, "View")
+        .item(&reload)
+        .item(&focus)
+        .separator()
+        .item(&devtools)
+        .item(&PredefinedMenuItem::fullscreen(app, None)?)
+        .build()?;
+
+    let menu = MenuBuilder::new(app)
+        .items(&[&app_menu, &edit_menu, &view_menu])
+        .build()?;
+    app.set_menu(menu)?;
+
+    Ok(())
+}

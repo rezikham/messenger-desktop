@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "remote-facebook",
+  "description": "Bridged APIs exposed to the Messenger web app running in the main window. The Rust navigation guard only permits Facebook/Messenger hosts.",
+  "windows": ["main"],
+  "remote": {
+    "urls": [
+      "https://www.facebook.com/*",
+      "https://facebook.com/*",
+      "https://*.facebook.com/*",
+      "https://www.messenger.com/*",
+      "https://*.messenger.com/*"
+    ]
+  },
+  "permissions": [
+    "core:default",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "notification:default"
+  ]
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About Messenger Desktop</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body>
+    <h1>Messenger Desktop</h1>
+    <p class="hint">An unofficial, transparent wrapper for Facebook Messenger.</p>
+
+    <h2>Build</h2>
+    <div class="panel">
+      <div class="kv"><span>Version</span><span id="version">…</span></div>
+      <div class="kv"><span>License</span><span>AGPL-3.0-or-later</span></div>
+      <div class="kv"><span>Engine</span><span>Tauri 2 / system WebView</span></div>
+      <div class="kv"><span>Source</span><span id="repo">…</span></div>
+    </div>
+
+    <h2>What this app does</h2>
+    <div class="panel">
+      <p>
+        It opens <code>https://www.facebook.com/messages</code> in a dedicated
+        window and adds native notifications, an unread badge and a downloader.
+        Authentication happens inside Meta's own page; this app never sees your
+        password.
+      </p>
+      <p>
+        There is no analytics, no telemetry and no project-operated server. The
+        only network destinations are Facebook, GitHub (when you ask for update
+        information) and Meta's content CDNs (when you download a file).
+      </p>
+    </div>
+
+    <h2>Not affiliated with Meta</h2>
+    <div class="panel">
+      <p>
+        Facebook and Messenger are trademarks of Meta Platforms, Inc. This is an
+        independent project. Using an unofficial client may violate Meta's terms
+        of service; use it at your own risk.
+      </p>
+    </div>
+
+    <div class="actions">
+      <button id="source" class="primary" type="button">Open source repository</button>
+      <button id="preferences" type="button">Preferences</button>
+      <button id="updates" type="button">Updates</button>
+    </div>
+    <div class="status" id="status"></div>
+    <script src="about.js"></script>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Updates</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body>
+    <h1>Updates</h1>
+    <p class="hint">
+      Automatic self-updating is deliberately disabled. Download releases from
+      the project page, check the checksum and install them yourself.
+    </p>
+
+    <div class="panel" id="releases">
+      <p class="hint">Loading releases…</p>
+    </div>
+
+    <div class="actions">
+      <button id="refresh" type="button">Refresh</button>
+      <button id="preferences" type="button">Preferences</button>
+    </div>
+    <div class="status" id="status"></div>
+    <script src="updates.js"></script>
+  </body>
+</html>

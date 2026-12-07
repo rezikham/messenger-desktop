@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Preferences</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body>
+    <h1>Preferences</h1>
+    <p class="hint">Everything is stored locally in your app config directory.</p>
+
+    <h2>Notifications</h2>
+    <div class="panel">
+      <label class="row">
+        <span class="label">
+          Native notifications
+          <small>Use the operating system notification center for new messages.</small>
+        </span>
+        <input id="notificationsEnabled" type="checkbox" />
+      </label>
+      <label class="row" id="showDetailsRow">
+        <span class="label">
+          Show message details
+          <small>Include the sender and message text in the notification.</small>
+        </span>
+        <input id="showDetails" type="checkbox" />
+      </label>
+      <label class="row">
+        <span class="label">
+          Startup notifications
+          <small>Allow notifications while the app is still starting up.</small>
+        </span>
+        <input id="startupNotifications" type="checkbox" />
+      </label>
+      <label class="row">
+        <span class="label">
+          Muted conversations
+          <small>Respect conversations muted inside Messenger.</small>
+        </span>
+        <select id="mutedChatPolicy">
+          <option value="respect">Respect mute</option>
+          <option value="ignore">Notify anyway</option>
+        </select>
+      </label>
+    </div>
+
+    <h2>Unread badge</h2>
+    <div class="panel">
+      <label class="row">
+        <span class="label">
+          Show unread badge
+          <small>Mirror the unread count to the dock or taskbar.</small>
+        </span>
+        <input id="badgeEnabled" type="checkbox" />
+      </label>
+      <label class="row" id="badgeCountRow">
+        <span class="label">
+          Show count instead of a dot
+          <small>Where the platform supports it.</small>
+        </span>
+        <input id="badgeCountEnabled" type="checkbox" />
+      </label>
+    </div>
+
+    <h2>Appearance</h2>
+    <div class="panel">
+      <label class="row">
+        <span class="label">Theme</span>
+        <select id="theme">
+          <option value="system">Follow system</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+      <label class="row">
+        <span class="label">
+          Zoom
+          <small><span id="zoomValue">100%</span></small>
+        </span>
+        <input id="zoom" type="range" min="0.5" max="2" step="0.05" />
+      </label>
+    </div>
+
+    <h2>Downloads</h2>
+    <div class="panel">
+      <div class="downloads" id="downloads">
+        <p class="hint">No downloads yet.</p>
+      </div>
+      <div class="actions">
+        <button id="clearDownloads" class="danger" type="button">Clear history</button>
+        <button id="openDownloadsFolder" type="button">Open downloads folder</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="about" type="button">About</button>
+      <button id="updates" type="button">Check for updates</button>
+    </div>
+
+    <div class="status" id="status"></div>
+    <script src="preferences.js"></script>
+  </body>
+</html>
