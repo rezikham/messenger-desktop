@@ -106,6 +106,7 @@ pub fn run() {
             commands::set_dock_badge,
             commands::increment_dock_badge,
             commands::download_file,
+            commands::download_file_by_binary,
             commands::get_download_history,
             commands::clear_download_history,
             commands::open_download_history_item,

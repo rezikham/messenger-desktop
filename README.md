@@ -39,6 +39,7 @@ The security model is in [docs/SECURITY.md](docs/SECURITY.md).
 - Native notifications bridged from both `Notification` and service workers
 - Unread badge mirrored from the page title to the dock/taskbar
 - Download handling for attachments (PDF, archives, documents) with progress
+- Save image menu, including `blob:`/`data:` images that the native client cannot fetch itself
 - External links open in your real browser; `l.facebook.com` redirects are unwrapped
 - Facebook login/2FA popups stay in the managed window
 - Preferences window: notifications, details, badge, theme, zoom

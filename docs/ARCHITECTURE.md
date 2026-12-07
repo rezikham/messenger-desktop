@@ -79,6 +79,7 @@ is the complete privileged API used by injected code.
 | `send_notification` | notification bridge | Dropped when notifications are disabled |
 | `set_app_badge`, `clear_app_badge`, `set_dock_badge`, `increment_dock_badge` | badge bridge | Best effort per platform |
 | `download_file` | download bridge | URL host allowlist, 4 GiB cap, streaming |
+| `download_file_by_binary` | image menu, `blob:`/`data:` links | Base64 payload, 64 MiB cap, sanitized filename, magic-byte extension |
 | `get_download_history`, `clear_download_history` | prefs window | |
 | `open_download_history_item`, `reveal_download_history_item` | prefs window | |
 | `webview_navigate`, `set_zoom`, `update_theme_mode` | compatibility | Rust-side eval / window APIs |
@@ -104,7 +105,9 @@ is the complete privileged API used by injected code.
   (`facebook.com`, `*.facebook.com`, `fbcdn.net`, `*.fbcdn.net`, `fbsbx.com`,
   `*.fbsbx.com`, `messenger.com`, `*.messenger.com`). Filenames are stripped of
   paths and dangerous characters. Files are written to a `.part` file and
-  renamed on success.
+  renamed on success. `blob:`/`data:` images are sent as a base64 payload capped
+  at 64 MiB, pass through the same filename sanitizer and are saved with an
+  extension derived from magic bytes.
 - **External opens**: scheme allowlist (`http`, `https`, `mailto`); Facebook
   links are kept in-app.
 - **Settings**: untrusted JSON is sanitized (theme/policy enums, zoom clamped

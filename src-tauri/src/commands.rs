@@ -8,7 +8,7 @@ use url::Url;
 
 use crate::config::{is_facebook_host, UPDATE_REPO};
 use crate::downloads;
-use crate::model::{DownloadParams, DownloadRecord, Settings};
+use crate::model::{BinaryDownloadParams, DownloadParams, DownloadRecord, Settings};
 use crate::store::Store;
 use crate::windows;
 
@@ -256,6 +256,15 @@ pub async fn download_file(
     params: DownloadParams,
 ) -> Result<DownloadRecord, String> {
     downloads::run(app, &state, params).await
+}
+
+#[tauri::command]
+pub async fn download_file_by_binary(
+    app: AppHandle,
+    state: State<'_, Store>,
+    params: BinaryDownloadParams,
+) -> Result<DownloadRecord, String> {
+    downloads::run_bytes(app, &state, params).await
 }
 
 #[tauri::command]

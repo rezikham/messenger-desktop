@@ -57,6 +57,18 @@ pub struct DownloadParams {
     pub language: Option<String>,
 }
 
+/// Payload for `download_file_by_binary`, used for `blob:` and `data:` URLs
+/// that cannot be fetched by the native HTTP client.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BinaryDownloadParams {
+    /// Base64-encoded bytes (a data-URL body is accepted too).
+    pub binary: String,
+    pub filename: Option<String>,
+    #[serde(default)]
+    pub language: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DownloadRecord {

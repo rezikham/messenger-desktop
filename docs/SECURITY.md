@@ -35,6 +35,7 @@ trade-offs that come with wrapping a remote web application.
 | Popup escaping the managed window | `on_new_window` denies new windows; Facebook URLs are folded into the main window |
 | Remote page abusing native IPC | Capability scoped to Facebook origins and to the `main` window; injected surface is small and enumerated |
 | Arbitrary file download | HTTPS-only, Meta CDN host allowlist, 4 GiB cap, filename sanitizing, `.part` then rename |
+| Page-supplied bytes (`blob:`/`data:`) | Base64 payload capped at 64 MiB, same filename sanitizer, extension from magic bytes, saved only in Downloads |
 | Path traversal via filename | Basename only, separators/control characters stripped, length capped |
 | Settings tampering | JSON parsed into a typed struct, enums validated, zoom clamped, atomic writes |
 | Update supply chain | No updater is compiled in; the user downloads releases manually |
