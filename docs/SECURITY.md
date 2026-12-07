@@ -62,6 +62,13 @@ diverges:
    validated on the native side, not only in injected JavaScript.
 5. **One window, one capability.** Only the `main` window gets the remote
    capability. Local windows cannot invoke remote-origin APIs.
+6. **No generic engine plugins.** The original compiles in the whole ViewDock
+   plugin set: `shell` (open **and** execute/spawn), `http`, `oauth`, `updater`,
+   `process`, `window-state` and the global-shortcut plugin. Its resolved remote
+   grant includes `plugin:shell|open`, updater install, process restart and the
+   devtools toggle. This project includes none of those plugins; the remote page
+   can only call the small custom command list in `commands.rs`, and every
+   settings/history mutation is restricted to local windows.
 
 ## Residual risks
 

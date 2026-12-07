@@ -88,20 +88,37 @@ so the Tauri updater verifies signatures against the author's key.
 
 ## IPC surface observed in the injected bundle
 
-Strings in the binary contain the complete injected JavaScript. Command names
-called through `window.__TAURI__.core.invoke` include:
+Strings in the binary contain the complete injected JavaScript. The command
+dispatcher (Ghidra `FUN_009d0237`, see below) compares against this complete
+list:
 
 `get_runtime_preferences`, `set_runtime_preferences`,
-`get_runtime_state_flag`, `set_runtime_state_flag`, `get_app_setting`,
-`set_app_setting`, `get_app_version`, `fetch_releases`, `install_update`,
-`send_notification`, `set_app_badge`, `clear_app_badge`, `set_dock_badge`,
-`increment_dock_badge`, `download_file`, `get_download_history`,
+`reset_runtime_preferences`, `get_runtime_state_flag`,
+`set_runtime_state_flag`, `get_app_setting`, `set_app_setting`,
+`get_app_version`, `is_debug_build`, `fetch_releases`, `install_update`,
+`send_notification`, `set_app_badge`, `clear_app_badge`,
+`increment_dock_badge`, `set_dock_badge`, `set_dock_badge_label`,
+`download_file`, `download_file_by_binary`, `get_download_history`,
 `clear_download_history`, `open_download_history_item`,
-`reveal_download_history_item`, `webview_navigate`, `set_zoom`,
-`update_theme_mode`, `restart_app`, `open_privacy_settings`,
+`reveal_download_history_item`, `set_zoom`, `update_theme_mode`,
+`clear_cache_and_restart`, `restart_app`, `open_privacy_settings`,
 `consume_startup_update_channel_override`,
 `claim_startup_notification_onboarding_check`, plus `plugin:shell|open`,
 `plugin:process|*` and `plugin:window|*`.
+
+Two of these are not called by the Messenger inject bundle and appear to belong
+to the generic ViewDock engine:
+
+- `download_file_by_binary` takes `BinaryDownloadParams` (three fields; one is
+  named `binary`), i.e. file bytes arrive over IPC instead of a URL. The
+  Messenger bundle instead downloads `blob:`/`data:` URLs by synthesising an
+  anchor click and letting the native `on_download` handler save the file.
+- `clear_cache_and_restart` clears WebView browsing data and restarts.
+
+The injected code is generic ViewDock functionality as well: context menu,
+clipboard paste handling, fullscreen helpers, OAuth glue, the Tauri HTTP plugin
+and updater glue are all compiled in. The Messenger-specific modules are the
+notification, auth, download, badge and preference pieces described below.
 
 Injected modules visible by name/comment:
 
@@ -142,6 +159,56 @@ Static strings contain only:
 No analytics, telemetry, crash-reporting, keylogging, `eval` or process-spawn
 frameworks were found in the string table.
 
+## Ghidra analysis (2026-12-08)
+
+The first pass reported that no decompiler was usable. That was an environment
+problem, not a missing capability:
+
+- The system `java` pointed at a corrupt `java-27-openjdk` (`libjli.so` is not a
+  valid ELF). Pointing `~/.local/bin/java` at the existing Temurin 25 JDK made
+  REA detect **Ghidra 12.2** immediately.
+- Hopper 5 (Linux/GNUstep) still fails to start headlessly: it scans plugins and
+  never opens a window or connects its bridge, so REA times out. IDA and Kuna
+  remain unconfigured (`REA_IDA_MCP_CONFIG`, `REA_KUNA_COMMAND` are unset).
+
+Ghidra's **default** auto-analysis does not finish on this binary: the
+`Decompiler Switch Analysis` pass repeatedly restarts over the Rust code, and
+`Create Address Tables` creates hundreds of segments. Analysis completed after
+disabling those two plus `Decompiler Parameter ID`, `Function ID`,
+`Embedded Media`, `Aggressive Instruction Finder` and `Shared Return Calls`.
+
+Result: **27,394 functions**, image base `0x00100000`, ELF x86-64. The command
+dispatcher was decompiled, and 27 functions referencing command/URL strings were
+dumped. Observations:
+
+- The dispatcher is a chain of `FUN_00849bea(..., "command_name", len)` string
+  comparisons followed by indirect calls into async command futures. This is how
+  the complete command list above was recovered.
+- Serde type strings confirm the IPC payloads: `DownloadFileParams` and
+  `NotificationParams` with three elements each, `BinaryDownloadParams` with
+  three elements and a `binary` field, and `StoredDownloadEntry` with four.
+- The decompiled dispatcher and command trampolines contain **no** `system`,
+  `popen`, `exec*` or `posix_spawn` calls. The ELF imports `execvp`/`posix_spawnp`
+  for the `open`/updater crates elsewhere, but not in these paths.
+- A long embedded ACL string lists the resolved command identifiers. The subset
+  that reads like a granted remote capability includes `plugin:notification|*`,
+  `plugin:path|*`, `plugin:shell|open` with scopes `https://*` and `tel:*`,
+  `plugin:webview|internal_toggle_devtools`, window close/fullscreen/focus/theme
+  controls, updater `check`/`download`/`install`/`download_and_install`,
+  `plugin:process|exit|restart`, window-state save/restore and menu commands.
+  Shell **execute/spawn/kill** appears in the compiled plugin catalogue but is
+  **not** in that resolved identifier subset.
+- No new network endpoint strings appeared in the decompiled functions. The
+  previously observed endpoint set is unchanged.
+
+Caveat: the ACL is embedded as a permission catalogue plus a resolved command
+list; the exact capability JSON (window labels and remote URL patterns) was not
+recovered. The grant attribution above is inferred from the resolved identifiers,
+not from a parsed capability file. The async state machines behind the command
+trampolines were only partially decompiled because switch recovery was disabled
+for tractability, so the internal behaviour of `download_file_by_binary` in
+particular is not proven line-by-line.
+
 ## Packaging observations
 
 - The Windows MSI is a WiX 3.14.1 package authored by `datarose.net`. A
@@ -154,16 +221,17 @@ frameworks were found in the string table.
 
 ## What could not be verified
 
-- The stripped Rust core was **not decompiled**. Ghidra was unavailable in the
-  analysis environment, IDA/Kuna were unconfigured, and the Hopper provider
-  timed out twice. No dynamic execution or traffic capture was performed
-  (deliberately: running the untrusted binary was out of scope).
-- The compiled Tauri ACL table could not be extracted from the binary, so the
-  exact remote-IPC grant (Facebook-only vs. broader) is unknown. The fact that
-  injected code on `facebook.com` can call `invoke` proves *some* remote grant
-  exists.
+- The Rust core is only **partially decompiled**. Ghidra 12.2 was made to work,
+  but the default analysis is intractable on this binary and the reduced pass
+  leaves async state machines incomplete. The download/notification/update
+  command internals are therefore not proven line-by-line.
+- The exact compiled capability file (window labels, remote URL patterns,
+  per-window permission sets) was not recovered. The resolved command list is
+  visible, but which window/origin receives it is inferred.
+- No dynamic execution or traffic capture was performed (deliberately: running
+  the untrusted binary was out of scope). Everything above is static.
 - Absence of telemetry strings is not proof that no network call exists; it is
-  the strongest statement static analysis can make without decompilation.
+  the strongest statement static analysis can make without observing execution.
 
 ## Clean-room statement
 

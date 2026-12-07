@@ -23,7 +23,7 @@ removes the parts that require blind trust.
 | Injected scripts | Bundled inside the binary | Plain JS files in `src-tauri/inject/`, embedded at compile time |
 | Network message capture | Hooks `fetch`/XHR to parse message JSON | **Removed**; notifications use the Notification payload |
 | Navigation policy | Narrow internal URL regex | Strict host allowlist in Rust; everything else opens in the browser |
-| Remote IPC scope | Not verifiable from the binary | Capability file + Rust guard, both reviewable |
+| Remote IPC scope | Broad generic-engine surface; resolved grants include `shell|open`, updater install, process restart and devtools toggle | Capability file + Rust guard, both reviewable; only custom commands |
 | Downloads | Native downloader for page-provided URLs | Host allowlist (Meta CDNs only) + filename sanitizing |
 | Updates | Silent self-update signed by the author | **Disabled**; releases are downloaded and installed manually |
 | Preference UI | Injected modal into the Facebook page | Local Tauri windows (`dist/preferences.html`) |
