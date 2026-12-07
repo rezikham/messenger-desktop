@@ -296,6 +296,7 @@ pub async fn run(
     };
 
     store.add_download(record.clone())?;
+    eprintln!("[downloads] saved {} ({} bytes)", record.path, record.bytes);
     let _ = app.emit("download-complete", &record);
     Ok(record)
 }
@@ -342,6 +343,7 @@ pub async fn run_bytes(
     };
 
     store.add_download(record.clone())?;
+    eprintln!("[downloads] saved {} ({} bytes)", record.path, record.bytes);
     let _ = app.emit("download-complete", &record);
     Ok(record)
 }

@@ -6,12 +6,15 @@
   const bridge = window.__MESSENGER_DESKTOP__;
   if (!bridge) return;
 
-  function isFacebookHost(hostname) {
-    return (
-      hostname === "facebook.com" ||
-      hostname.endsWith(".facebook.com") ||
-      hostname === "messenger.com" ||
-      hostname.endsWith(".messenger.com")
+  function isMetaHost(hostname) {
+    return [
+      "facebook.com",
+      "messenger.com",
+      "fbsbx.com",
+      "fb.me",
+      "m.me",
+    ].some(
+      (domain) => hostname === domain || hostname.endsWith(`.${domain}`),
     );
   }
 
@@ -46,7 +49,7 @@
 
     if (url.protocol === "mailto:" || url.protocol === "tel:") {
       event.preventDefault();
-      bridge.invoke("open_external", { url: url.href }).catch(() => {});
+      bridge.openExternal(url.href);
       return;
     }
 
@@ -59,14 +62,14 @@
         unwrapped.protocol === "https:" ||
         unwrapped.protocol === "http:"
       ) {
-        bridge.invoke("open_external", { url: unwrapped.href }).catch(() => {});
+        bridge.openExternal(unwrapped.href);
       }
       return;
     }
 
-    if (!isFacebookHost(url.hostname)) {
+    if (!isMetaHost(url.hostname)) {
       event.preventDefault();
-      bridge.invoke("open_external", { url: url.href }).catch(() => {});
+      bridge.openExternal(url.href);
       return;
     }
 

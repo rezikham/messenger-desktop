@@ -11,10 +11,19 @@ pub const UPDATE_REPO: &str = match option_env!("MESSENGER_DESKTOP_REPO") {
 };
 
 pub fn is_facebook_host(host: &str) -> bool {
-    host.eq_ignore_ascii_case("facebook.com")
-        || host.to_ascii_lowercase().ends_with(".facebook.com")
-        || host.eq_ignore_ascii_case("messenger.com")
-        || host.to_ascii_lowercase().ends_with(".messenger.com")
+    let host = host.to_ascii_lowercase();
+    // Meta-owned hosts that legitimately participate in Messenger web flows.
+    // `fbsbx.com/maw_proxy_page` is the in-app link redirector; `fb.me` and
+    // `m.me` are short links; the rest are the app origins.
+    [
+        "facebook.com",
+        "messenger.com",
+        "fbsbx.com",
+        "fb.me",
+        "m.me",
+    ]
+    .iter()
+    .any(|domain| host == *domain || host.ends_with(&format!(".{domain}")))
 }
 
 /// Navigation policy for the main webview. Everything that is not an official
@@ -63,6 +72,11 @@ mod tests {
             "https://web.facebook.com/login"
         )));
         assert!(is_allowed_navigation(&url("https://www.messenger.com/")));
+        assert!(is_allowed_navigation(&url(
+            "https://www.fbsbx.com/maw_proxy_page/?x=1"
+        )));
+        assert!(is_allowed_navigation(&url("https://m.me/someone")));
+        assert!(is_allowed_navigation(&url("https://fb.me/someone")));
         assert!(is_allowed_navigation(&url("about:blank")));
     }
 
@@ -70,6 +84,9 @@ mod tests {
     fn navigation_rejects_everything_else() {
         assert!(!is_allowed_navigation(&url(
             "https://facebook.com.evil.example/"
+        )));
+        assert!(!is_allowed_navigation(&url(
+            "https://fbsbx.com.evil.example/"
         )));
         assert!(!is_allowed_navigation(&url("https://evil.example/")));
         assert!(!is_allowed_navigation(&url(

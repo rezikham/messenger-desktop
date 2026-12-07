@@ -255,7 +255,15 @@ pub async fn download_file(
     state: State<'_, Store>,
     params: DownloadParams,
 ) -> Result<DownloadRecord, String> {
-    downloads::run(app, &state, params).await
+    eprintln!(
+        "[downloads] url request: {} ({:?})",
+        params.url, params.filename
+    );
+    let result = downloads::run(app, &state, params).await;
+    if let Err(error) = &result {
+        eprintln!("[downloads] url error: {error}");
+    }
+    result
 }
 
 #[tauri::command]
@@ -264,7 +272,16 @@ pub async fn download_file_by_binary(
     state: State<'_, Store>,
     params: BinaryDownloadParams,
 ) -> Result<DownloadRecord, String> {
-    downloads::run_bytes(app, &state, params).await
+    eprintln!(
+        "[downloads] binary request: {} base64 chars ({:?})",
+        params.binary.len(),
+        params.filename
+    );
+    let result = downloads::run_bytes(app, &state, params).await;
+    if let Err(error) = &result {
+        eprintln!("[downloads] binary error: {error}");
+    }
+    result
 }
 
 #[tauri::command]
@@ -361,14 +378,13 @@ pub fn open_external(app: AppHandle, url: String) -> Result<(), String> {
                 }
                 return Ok(());
             }
-            app.opener()
-                .open_url(parsed.as_str(), None::<&str>)
-                .map_err(|e| e.to_string())
+            windows::open_external_deduped(parsed.as_str());
+            Ok(())
         }
-        "mailto" => app
-            .opener()
-            .open_url(parsed.as_str(), None::<&str>)
-            .map_err(|e| e.to_string()),
+        "mailto" => {
+            windows::open_external_deduped(parsed.as_str());
+            Ok(())
+        }
         _ => Err("Only http(s) and mailto links can be opened".into()),
     }
 }

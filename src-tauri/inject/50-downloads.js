@@ -45,6 +45,21 @@
     return DOWNLOAD_EXTENSIONS.has(name.slice(dot + 1).toLowerCase());
   }
 
+  function timestampName() {
+    const now = new Date();
+    const pad = (value) => String(value).padStart(2, "0");
+    return [
+      "messenger-",
+      now.getFullYear(),
+      pad(now.getMonth() + 1),
+      pad(now.getDate()),
+      "-",
+      pad(now.getHours()),
+      pad(now.getMinutes()),
+      pad(now.getSeconds()),
+    ].join("");
+  }
+
   function withExtension(name, mimeType) {
     if (/\.[a-z0-9]{1,10}$/i.test(name)) return name;
     const extension = MIME_EXTENSIONS[String(mimeType).toLowerCase()] || "bin";
@@ -122,9 +137,11 @@
 
   async function save(url, name) {
     try {
+      console.info("[messenger-desktop] saving", url.startsWith("data:") ? "data:" : url, name);
       if (isSpecialUrl(url)) await saveSpecial(url, name);
       else await saveRemote(url, name);
     } catch (error) {
+      console.error("[messenger-desktop] save failed", error);
       failed(error);
     }
   }
@@ -198,7 +215,7 @@
       event.stopPropagation();
       closeMenu();
       const url = image.currentSrc || image.src;
-      const name = (image.alt || "").trim() || "image";
+      const name = (image.alt || "").trim() || timestampName();
       save(url, name);
     });
 
@@ -217,6 +234,13 @@
     setTimeout(() => {
       const dismiss = (event) => {
         if (event.type === "keydown" && event.key !== "Escape") return;
+        // The dismiss listener runs in the capture phase. Without this guard a
+        // click on the menu button closes the menu before the button handler
+        // runs, which made "Save image" appear to do nothing.
+        if (event.type !== "keydown") {
+          const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+          if (path.includes(host) || event.target === host) return;
+        }
         closeMenu();
         document.removeEventListener("click", dismiss, true);
         document.removeEventListener("contextmenu", dismiss, true);

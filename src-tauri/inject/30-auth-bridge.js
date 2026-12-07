@@ -5,12 +5,15 @@
   const bridge = window.__MESSENGER_DESKTOP__;
   if (!bridge) return;
 
-  function isFacebookHost(hostname) {
-    return (
-      hostname === "facebook.com" ||
-      hostname.endsWith(".facebook.com") ||
-      hostname === "messenger.com" ||
-      hostname.endsWith(".messenger.com")
+  function isMetaHost(hostname) {
+    return [
+      "facebook.com",
+      "messenger.com",
+      "fbsbx.com",
+      "fb.me",
+      "m.me",
+    ].some(
+      (domain) => hostname === domain || hostname.endsWith(`.${domain}`),
     );
   }
 
@@ -30,7 +33,7 @@
       return null;
     }
 
-    if (isFacebookHost(parsed.hostname)) {
+    if (isMetaHost(parsed.hostname)) {
       if (target && target !== "_self") {
         // A separate native window would not have the guard or the bridge.
         location.assign(parsed.href);
@@ -39,7 +42,7 @@
       return nativeOpen(parsed.href, target, features);
     }
 
-    bridge.invoke("open_external", { url: parsed.href }).catch(() => {});
+    bridge.openExternal(parsed.href);
     return null;
   };
 })();

@@ -94,9 +94,10 @@ is the complete privileged API used by injected code.
 ## Security boundaries
 
 - **Navigation**: only `https://facebook.com`, `https://*.facebook.com`,
-  `https://messenger.com`, `https://*.messenger.com` and `about:blank` load in
-  the privileged webview. Any other http(s) URL is handed to the OS browser and
-  the navigation is cancelled.
+  `https://messenger.com`, `https://*.messenger.com`, the Meta redirect hosts
+  `fbsbx.com`, `fb.me` and `m.me`, and `about:blank` load in the privileged
+  webview. Any other http(s) URL is handed to the OS browser and the navigation
+  is cancelled; duplicate browser opens are collapsed for 3 seconds.
 - **New windows**: denied at the Rust layer. Facebook URLs navigate the managed
   window; external URLs open in the browser.
 - **IPC origin**: `capabilities/remote-facebook.json` grants the remote

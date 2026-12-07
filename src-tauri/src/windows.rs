@@ -1,9 +1,29 @@
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
 use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::config::{is_allowed_navigation, APP_NAME, MESSENGER_URL};
 use crate::model::Settings;
+
+/// Browser opens are deduplicated for a short window. Messenger retries a
+/// blocked navigation several times in a row; without this the user gets a tab
+/// per retry.
+pub fn open_external_deduped(url: &str) {
+    static LAST: OnceLock<Mutex<(String, Instant)>> = OnceLock::new();
+    let last = LAST.get_or_init(|| Mutex::new((String::new(), Instant::now())));
+    if let Ok(mut guard) = last.lock() {
+        if guard.0 == url && guard.1.elapsed() < Duration::from_secs(3) {
+            return;
+        }
+        guard.0.clear();
+        guard.0.push_str(url);
+        guard.1 = Instant::now();
+    }
+    let _ = tauri_plugin_opener::open_url(url, None::<&str>);
+}
 
 /// Create the main remote webview. The window is built in code (not in
 /// tauri.conf.json) because navigation and new-window policies can only be
@@ -25,7 +45,7 @@ pub fn create_main_window(app: &AppHandle, initialization_script: &str) -> tauri
                 return true;
             }
             if matches!(url.scheme(), "http" | "https") {
-                let _ = tauri_plugin_opener::open_url(url.as_str(), None::<&str>);
+                open_external_deduped(url.as_str());
             }
             false
         })
@@ -39,7 +59,7 @@ pub fn create_main_window(app: &AppHandle, initialization_script: &str) -> tauri
                     let _ = window.navigate(url);
                 }
             } else if matches!(url.scheme(), "http" | "https") {
-                let _ = tauri_plugin_opener::open_url(url.as_str(), None::<&str>);
+                open_external_deduped(url.as_str());
             }
             NewWindowResponse::Deny
         })

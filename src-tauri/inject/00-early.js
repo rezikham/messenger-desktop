@@ -19,6 +19,7 @@
   const ready = new Promise((resolve) => {
     resolveReady = resolve;
   });
+  let lastExternal = { url: "", at: 0 };
 
   const bridge = {
     version: "0.1.0",
@@ -83,6 +84,18 @@
       bridge
         .invoke("send_notification", { title, body, silent: false })
         .catch(() => {});
+    },
+
+    openExternal(url) {
+      // Messenger can retry the same blocked navigation several times in a
+      // row. Opening one browser tab per retry is hostile, so collapse
+      // identical opens inside a short window.
+      const now = Date.now();
+      if (url === lastExternal.url && now - lastExternal.at < 3000) {
+        return Promise.resolve();
+      }
+      lastExternal = { url, at: now };
+      return bridge.invoke("open_external", { url }).catch(() => {});
     },
 
     focusComposer() {
