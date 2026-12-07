@@ -17,6 +17,13 @@
     );
   }
 
+  function isAppLinkProxy(url) {
+    return (
+      (url.hostname === "fbsbx.com" || url.hostname.endsWith(".fbsbx.com")) &&
+      url.pathname.includes("maw_proxy_page")
+    );
+  }
+
   const nativeOpen = window.open.bind(window);
 
   window.open = function (url, target, features) {
@@ -30,6 +37,12 @@
     }
 
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+
+    // Messenger's "open in app" redirector: ignore it instead of navigating or
+    // launching a browser tab.
+    if (isAppLinkProxy(parsed)) {
       return null;
     }
 

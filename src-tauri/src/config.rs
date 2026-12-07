@@ -10,6 +10,20 @@ pub const UPDATE_REPO: &str = match option_env!("MESSENGER_DESKTOP_REPO") {
     None => "messenger-desktop/messenger-desktop",
 };
 
+/// Messenger's "open in app" redirector. It has no useful desktop page and is
+/// fired automatically during Facebook startup, so both the native guard and
+/// the injected scripts swallow it instead of loading it or opening a browser.
+pub fn is_app_link_proxy(url: &Url) -> bool {
+    if url.scheme() != "https" {
+        return false;
+    }
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    let host = host.to_ascii_lowercase();
+    (host == "fbsbx.com" || host.ends_with(".fbsbx.com")) && url.path().contains("maw_proxy_page")
+}
+
 pub fn is_facebook_host(host: &str) -> bool {
     let host = host.to_ascii_lowercase();
     // Meta-owned hosts that legitimately participate in Messenger web flows.
@@ -107,5 +121,16 @@ mod tests {
             "http://scontent.xx.fbcdn.net/a.pdf"
         )));
         assert!(!is_allowed_download(&url("file:///etc/passwd")));
+    }
+
+    #[test]
+    fn app_link_proxy_is_recognized() {
+        assert!(is_app_link_proxy(&url(
+            "https://www.fbsbx.com/maw_proxy_page/?__cci=abc"
+        )));
+        assert!(!is_app_link_proxy(&url("https://www.fbsbx.com/other")));
+        assert!(!is_app_link_proxy(&url(
+            "https://fbsbx.com.evil.example/maw_proxy_page/"
+        )));
     }
 }

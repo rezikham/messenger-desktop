@@ -18,6 +18,13 @@
     );
   }
 
+  function isAppLinkProxy(url) {
+    return (
+      (url.hostname === "fbsbx.com" || url.hostname.endsWith(".fbsbx.com")) &&
+      url.pathname.includes("maw_proxy_page")
+    );
+  }
+
   function unwrap(url) {
     if (url.hostname === "l.facebook.com" && url.pathname === "/l.php") {
       const target = url.searchParams.get("u");
@@ -47,6 +54,12 @@
       return;
     }
 
+    // Ignore Messenger's automatic "open in app" redirector.
+    if (isAppLinkProxy(url)) {
+      event.preventDefault();
+      return;
+    }
+
     if (url.protocol === "mailto:" || url.protocol === "tel:") {
       event.preventDefault();
       bridge.openExternal(url.href);
@@ -58,6 +71,7 @@
     const unwrapped = unwrap(url);
     if (unwrapped) {
       event.preventDefault();
+      if (isAppLinkProxy(unwrapped)) return;
       if (
         unwrapped.protocol === "https:" ||
         unwrapped.protocol === "http:"

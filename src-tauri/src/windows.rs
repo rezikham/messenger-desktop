@@ -5,13 +5,29 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuild
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
-use crate::config::{is_allowed_navigation, APP_NAME, MESSENGER_URL};
+use crate::config::{is_allowed_navigation, is_app_link_proxy, APP_NAME, MESSENGER_URL};
 use crate::model::Settings;
 
 /// Browser opens are deduplicated for a short window. Messenger retries a
 /// blocked navigation several times in a row; without this the user gets a tab
 /// per retry.
+static MAIN_CREATED: OnceLock<Instant> = OnceLock::new();
+
+fn in_startup_grace() -> bool {
+    MAIN_CREATED
+        .get()
+        .map(|created| created.elapsed() < Duration::from_secs(6))
+        .unwrap_or(false)
+}
+
 pub fn open_external_deduped(url: &str) {
+    // Startup redirects (including Messenger's app-link proxy) are noise: do
+    // not launch the system browser while the app is still loading.
+    if in_startup_grace() {
+        eprintln!("[navigation] suppressed startup external open: {url}");
+        return;
+    }
+
     static LAST: OnceLock<Mutex<(String, Instant)>> = OnceLock::new();
     let last = LAST.get_or_init(|| Mutex::new((String::new(), Instant::now())));
     if let Ok(mut guard) = last.lock() {
@@ -41,6 +57,10 @@ pub fn create_main_window(app: &AppHandle, initialization_script: &str) -> tauri
         .resizable(true)
         .initialization_script(initialization_script)
         .on_navigation(move |url| {
+            if is_app_link_proxy(url) {
+                eprintln!("[navigation] ignored app-link proxy: {url}");
+                return false;
+            }
             if is_allowed_navigation(url) {
                 return true;
             }
@@ -54,6 +74,10 @@ pub fn create_main_window(app: &AppHandle, initialization_script: &str) -> tauri
             // new window would not have the navigation guard or the injected
             // scripts. Facebook popups (login, 2FA) are folded back into the
             // main window; everything else goes to the system browser.
+            if is_app_link_proxy(&url) {
+                eprintln!("[navigation] ignored app-link popup: {url}");
+                return NewWindowResponse::Deny;
+            }
             if is_allowed_navigation(&url) {
                 if let Some(window) = app_handle.get_webview_window("main") {
                     let _ = window.navigate(url);
@@ -65,6 +89,7 @@ pub fn create_main_window(app: &AppHandle, initialization_script: &str) -> tauri
         })
         .build()?;
 
+    MAIN_CREATED.get_or_init(Instant::now);
     Ok(())
 }
 
