@@ -7,6 +7,7 @@ use base64::Engine as _;
 use futures_util::StreamExt;
 use serde_json::json;
 use tauri::{AppHandle, Emitter, Manager};
+use tokio::io::AsyncReadExt;
 use url::Url;
 
 use crate::config::is_allowed_download;
@@ -166,6 +167,21 @@ fn download_directory(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(directory)
 }
 
+fn is_generic_name(name: &str) -> bool {
+    matches!(
+        name.trim().to_ascii_lowercase().as_str(),
+        "open photo"
+            | "open image"
+            | "photo"
+            | "image"
+            | "picture"
+            | "profile picture"
+            | "cover photo"
+            | "attachment"
+            | "download"
+    )
+}
+
 fn filename_for(url: &Url, requested: Option<&str>) -> String {
     if let Some(name) = requested.filter(|n| !n.trim().is_empty()) {
         return sanitize_filename(name, "download");
@@ -217,15 +233,24 @@ pub async fn run(
         .headers()
         .get(reqwest::header::CONTENT_DISPOSITION)
         .and_then(|v| v.to_str().ok());
-    let filename = filename_for(
-        &url,
-        filename_from_disposition(disposition)
-            .as_deref()
-            .or(params.filename.as_deref()),
-    );
+    let disposition_name = filename_from_disposition(disposition);
+    let requested_name = params.filename.as_deref();
+    let candidate = match (disposition_name.as_deref(), requested_name) {
+        (Some(disposition_name), Some(requested))
+            if is_generic_name(disposition_name)
+                || (Path::new(disposition_name).extension().is_none()
+                    && Path::new(requested).extension().is_some()) =>
+        {
+            Some(requested)
+        }
+        (Some(disposition_name), _) => Some(disposition_name),
+        (None, Some(requested)) => Some(requested),
+        _ => None,
+    };
+    let mut filename = filename_for(&url, candidate);
 
     let download_dir = download_directory(&app)?;
-    let destination = unique_path(&download_dir, &filename);
+    let mut destination = unique_path(&download_dir, &filename);
     let temp = download_dir.join(format!(
         ".{}.part-{}",
         destination
@@ -272,6 +297,21 @@ pub async fn run(
         .await
         .map_err(|e| e.to_string())?;
     drop(file);
+
+    // Some CDNs send no useful filename (or no extension). Infer it from the
+    // bytes we just wrote instead of leaving the user with "Open photo".
+    if destination.extension().is_none() {
+        let mut head = [0u8; 16];
+        let head_len = match tokio::fs::File::open(&temp).await {
+            Ok(mut probe) => probe.read(&mut head).await.unwrap_or(0),
+            Err(_) => 0,
+        };
+        if let Some(extension) = extension_for(&head[..head_len]) {
+            filename.push('.');
+            filename.push_str(extension);
+            destination = unique_path(&download_dir, &filename);
+        }
+    }
 
     std::fs::rename(&temp, &destination).map_err(|e| {
         let _ = std::fs::remove_file(&temp);

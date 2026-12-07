@@ -65,6 +65,25 @@
     ].join("");
   }
 
+  const GENERIC_ALT = /^(open photo|open image|photo|image|picture|profile picture|cover photo|attachment|video|gif|sticker|emoji)$/i;
+
+  function imageName(image, url) {
+    const alt = (image.alt || "").trim();
+    if (alt && alt.length <= 80 && !GENERIC_ALT.test(alt)) {
+      return alt;
+    }
+    try {
+      const path = new URL(url).pathname.split("/").filter(Boolean).pop() || "";
+      const name = decodeURIComponent(path);
+      if (/\.[a-z0-9]{1,10}$/i.test(name)) {
+        return name;
+      }
+    } catch {
+      // Fall through to the timestamp name.
+    }
+    return timestampName();
+  }
+
   function withExtension(name, mimeType) {
     if (/\.[a-z0-9]{1,10}$/i.test(name)) return name;
     const extension = MIME_EXTENSIONS[String(mimeType).toLowerCase()] || "bin";
@@ -222,7 +241,7 @@
       debug("menu button clicked");
       closeMenu();
       const url = image.currentSrc || image.src;
-      const name = (image.alt || "").trim() || timestampName();
+      const name = imageName(image, url);
       save(url, name);
     });
 
