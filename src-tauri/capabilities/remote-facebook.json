@@ -16,6 +16,21 @@
     "core:default",
     "core:window:allow-show",
     "core:window:allow-set-focus",
-    "notification:default"
+    "notification:default",
+    "allow-client-log",
+    "allow-get-runtime-preferences",
+    "allow-send-notification",
+    "allow-set-app-badge",
+    "allow-clear-app-badge",
+    "allow-set-dock-badge",
+    "allow-increment-dock-badge",
+    "allow-download-file",
+    "allow-download-file-by-binary",
+    "allow-open-external",
+    "allow-open-preferences-window",
+    "allow-open-updates-window",
+    "allow-focus-composer",
+    "allow-set-zoom",
+    "allow-update-theme-mode"
   ]
 }

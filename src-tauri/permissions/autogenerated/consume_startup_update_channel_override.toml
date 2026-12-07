@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-consume-startup-update-channel-override"
+description = "Enables the consume_startup_update_channel_override command without any pre-configured scope."
+commands.allow = ["consume_startup_update_channel_override"]
+
+[[permission]]
+identifier = "deny-consume-startup-update-channel-override"
+description = "Denies the consume_startup_update_channel_override command without any pre-configured scope."
+commands.deny = ["consume_startup_update_channel_override"]

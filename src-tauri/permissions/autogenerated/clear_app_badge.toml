@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-clear-app-badge"
+description = "Enables the clear_app_badge command without any pre-configured scope."
+commands.allow = ["clear_app_badge"]
+
+[[permission]]
+identifier = "deny-clear-app-badge"
+description = "Denies the clear_app_badge command without any pre-configured scope."
+commands.deny = ["clear_app_badge"]

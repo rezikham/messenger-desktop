@@ -1,3 +1,42 @@
 fn main() {
-    tauri_build::build()
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
+        tauri_build::AppManifest::new().commands(&[
+            "client_log",
+            "get_app_version",
+            "get_project_info",
+            "get_runtime_preferences",
+            "set_runtime_preferences",
+            "get_runtime_state_flag",
+            "set_runtime_state_flag",
+            "claim_startup_notification_onboarding_check",
+            "consume_startup_update_channel_override",
+            "get_app_setting",
+            "set_app_setting",
+            "send_notification",
+            "set_app_badge",
+            "clear_app_badge",
+            "set_dock_badge",
+            "increment_dock_badge",
+            "download_file",
+            "download_file_by_binary",
+            "get_download_history",
+            "clear_download_history",
+            "open_download_history_item",
+            "reveal_download_history_item",
+            "webview_navigate",
+            "set_zoom",
+            "update_theme_mode",
+            "restart_app",
+            "open_external",
+            "open_privacy_settings",
+            "open_preferences_window",
+            "open_about_window",
+            "open_updates_window",
+            "focus_composer",
+            "fetch_releases",
+            "install_update",
+            "open_release_page",
+        ]),
+    ))
+    .expect("failed to run tauri-build");
 }

@@ -11,6 +11,23 @@
     "core:window:allow-set-focus",
     "core:window:allow-minimize",
     "core:window:allow-unminimize",
-    "notification:default"
+    "notification:default",
+    "allow-client-log",
+    "allow-get-app-version",
+    "allow-get-project-info",
+    "allow-get-runtime-preferences",
+    "allow-set-runtime-preferences",
+    "allow-get-app-setting",
+    "allow-set-app-setting",
+    "allow-get-download-history",
+    "allow-clear-download-history",
+    "allow-open-download-history-item",
+    "allow-reveal-download-history-item",
+    "allow-open-external",
+    "allow-open-preferences-window",
+    "allow-open-about-window",
+    "allow-open-updates-window",
+    "allow-fetch-releases",
+    "allow-open-release-page"
   ]
 }

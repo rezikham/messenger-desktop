@@ -73,6 +73,14 @@ fn apply_setting(settings: &mut Settings, key: &str, value: &Value) -> Result<()
     Ok(())
 }
 
+/// Diagnostic sink for the injected scripts. Messages are bounded and only go
+/// to stderr; no message content should be logged.
+#[tauri::command]
+pub fn client_log(message: String) {
+    let message: String = message.chars().take(500).collect();
+    eprintln!("[client] {message}");
+}
+
 #[tauri::command]
 pub fn get_app_version(app: AppHandle) -> String {
     app.package_info().version.to_string()
@@ -97,6 +105,7 @@ pub fn get_project_info(app: AppHandle) -> ProjectInfo {
 
 #[tauri::command]
 pub fn get_runtime_preferences(state: State<'_, Store>) -> Settings {
+    eprintln!("[ipc] get_runtime_preferences");
     state.settings()
 }
 

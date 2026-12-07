@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-fetch-releases"
+description = "Enables the fetch_releases command without any pre-configured scope."
+commands.allow = ["fetch_releases"]
+
+[[permission]]
+identifier = "deny-fetch-releases"
+description = "Denies the fetch_releases command without any pre-configured scope."
+commands.deny = ["fetch_releases"]

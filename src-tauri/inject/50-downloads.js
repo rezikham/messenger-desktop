@@ -6,6 +6,11 @@
   const bridge = window.__MESSENGER_DESKTOP__;
   if (!bridge) return;
 
+  const debug = (message) => {
+    bridge.invoke("client_log", { message: `downloads: ${message}` }).catch(() => {});
+  };
+  debug("module loaded");
+
   const DOWNLOAD_EXTENSIONS = new Set([
     "pdf", "zip", "7z", "rar", "tar", "gz", "bz2", "xz", "zst",
     "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "rtf",
@@ -137,6 +142,7 @@
 
   async function save(url, name) {
     try {
+      debug(`save url=${url.slice(0, 80)} name=${name}`);
       console.info("[messenger-desktop] saving", url.startsWith("data:") ? "data:" : url, name);
       if (isSpecialUrl(url)) await saveSpecial(url, name);
       else await saveRemote(url, name);
@@ -213,6 +219,7 @@
     button.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
+      debug("menu button clicked");
       closeMenu();
       const url = image.currentSrc || image.src;
       const name = (image.alt || "").trim() || timestampName();
@@ -255,11 +262,17 @@
   function handleContextMenu(event) {
     if (!(event.target instanceof Element)) return;
     const image = event.target.closest("img");
+    debug(
+      `contextmenu target=${event.target.tagName} img=${Boolean(image)}`,
+    );
     if (!image) return;
     const url = image.currentSrc || image.src;
     if (!url) return;
     if (!isSpecialUrl(url) && !url.startsWith("https:")) return;
     event.preventDefault();
+    // Our menu is the only image menu; stop Facebook's handler from stacking
+    // its own menu on top of ours.
+    event.stopImmediatePropagation();
     showImageMenu(event.clientX, event.clientY, image);
   }
 

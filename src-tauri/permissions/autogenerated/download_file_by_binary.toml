@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-download-file-by-binary"
+description = "Enables the download_file_by_binary command without any pre-configured scope."
+commands.allow = ["download_file_by_binary"]
+
+[[permission]]
+identifier = "deny-download-file-by-binary"
+description = "Denies the download_file_by_binary command without any pre-configured scope."
+commands.deny = ["download_file_by_binary"]

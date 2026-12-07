@@ -90,6 +90,7 @@ pub fn run() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
+            commands::client_log,
             commands::get_app_version,
             commands::get_project_info,
             commands::get_runtime_preferences,
